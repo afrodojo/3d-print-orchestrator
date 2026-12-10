@@ -1,7 +1,8 @@
 <#
 .SYNOPSIS
-    Starts the local Web GUI (http://localhost:9090) to add printers from any vendor,
-    upload/scan 3D models, and generate self-contained, ready-to-slice .3mf files.
+    Universal Digital Fabrication Dashboard (http://localhost:9090):
+    Upload a picture or 3D file, select process/colors/materials, auto-select the best machine,
+    and generate ready-to-run .3MF, .SVG, or .DXF files.
 #>
 param(
     [int]$Port = 9090
@@ -14,16 +15,14 @@ $ModelsDir = Join-Path $RootDir "models"
 $OutputDir = Join-Path $RootDir "output"
 $ModelsFile = Join-Path $ModelsDir "library.json"
 
-if (-not (Test-Path $OutputDir)) {
-    New-Item -ItemType Directory -Path $OutputDir | Out-Null
-}
+if (-not (Test-Path $OutputDir)) { New-Item -ItemType Directory -Path $OutputDir | Out-Null }
 
 $listener = New-Object System.Net.HttpListener
 $listener.Prefixes.Add("http://localhost:$Port/")
 $listener.Start()
 
 Write-Host "======================================================" -ForegroundColor Cyan
-Write-Host " 3D Print Orchestrator GUI running at:" -ForegroundColor Green
+Write-Host " Universal Fabrication Orchestrator running at:" -ForegroundColor Green
 Write-Host " http://localhost:$Port/" -ForegroundColor Yellow
 Write-Host " Press Ctrl+C in this window to stop the server." -ForegroundColor Gray
 Write-Host "======================================================" -ForegroundColor Cyan
@@ -49,8 +48,10 @@ try {
                 $printers = Get-ChildItem "$ProfilesDir\printers\*.json" | ForEach-Object {
                     $p = Get-Content $_.FullName -Raw | ConvertFrom-Json
                     if (-not $p.vendor) {
-                        $vendorGuess = ($p.printer_name -split ' ')[0]
-                        $p | Add-Member -NotePropertyName "vendor" -NotePropertyValue $vendorGuess -Force
+                        $p | Add-Member -NotePropertyName "vendor" -NotePropertyValue (($p.printer_name -split ' ')[0]) -Force
+                    }
+                    if (-not $p.category) {
+                        $p | Add-Member -NotePropertyName "category" -NotePropertyValue "3DPrint" -Force
                     }
                     $p
                 }
@@ -70,85 +71,114 @@ try {
                 $response.ContentLength64 = $buffer.Length
                 $response.OutputStream.Write($buffer, 0, $buffer.Length)
             }
-            elseif ($path -eq "/api/printer" -and $request.HttpMethod -eq "POST") {
+            elseif ($path -eq "/api/wizard" -and $request.HttpMethod -eq "POST") {
                 $reader = New-Object System.IO.StreamReader($request.InputStream)
                 $body = $reader.ReadToEnd() | ConvertFrom-Json
 
-                $newPrinter = & "$PSScriptRoot\Add-PrinterProfile.ps1" `
-                    -Vendor $body.vendor `
-                    -ModelName $body.modelName `
-                    -BedX ([double]$body.bedX) `
-                    -BedY ([double]$body.bedY) `
-                    -BedZ ([double]$body.bedZ) `
-                    -Toolheads ([int]$body.toolheads) `
-                    -SwapSystem $body.swapSystem `
-                    -NozzleDiameter ([double]$body.nozzleDiameter) `
-                    -Slot1NozzleMaterial $body.slot1NozzleMaterial `
-                    -SlicerEngine $body.slicerEngine
+                $jobType       = $body.jobType
+                $materialCat   = $body.materialCategory
+                $multiColor    = [bool]$body.multiColor
+                $multiMaterial = [bool]$body.multiMaterial
+                $targetWidth   = [double]$body.targetWidthMm
+                $slotColors    = @($body.slotColors)
 
-                $resultJson = $newPrinter | ConvertTo-Json -Depth 10
-                $buffer = [System.Text.Encoding]::UTF8.GetBytes($resultJson)
-                $response.ContentType = "application/json; charset=utf-8"
-                $response.ContentLength64 = $buffer.Length
-                $response.OutputStream.Write($buffer, 0, $buffer.Length)
-            }
-            elseif ($path -eq "/api/upload" -and $request.HttpMethod -eq "POST") {
-                $reader = New-Object System.IO.StreamReader($request.InputStream)
-                $body = $reader.ReadToEnd() | ConvertFrom-Json
-
+                # 1. Save uploaded picture or 3D file
                 $safeFileName = [System.IO.Path]::GetFileName($body.fileName)
                 $destPath = Join-Path $ModelsDir $safeFileName
                 $fileBytes = [System.Convert]::FromBase64String($body.base64Data)
                 [System.IO.File]::WriteAllBytes($destPath, $fileBytes)
 
-                $scanResult = & "$PSScriptRoot\Get-ModelDimensions.ps1" `
-                    -ModelPath $destPath `
-                    -DisplayName $body.displayName `
-                    -DefaultPreset $body.defaultPreset `
-                    -AddToLibrary
+                $ext = [System.IO.Path]::GetExtension($safeFileName).ToLower()
+                $isImage = $ext -in @(".png", ".jpg", ".jpeg", ".webp", ".bmp")
 
-                $resultJson = $scanResult | ConvertTo-Json -Depth 5
-                $buffer = [System.Text.Encoding]::UTF8.GetBytes($resultJson)
+                # 2. Convert Picture if needed
+                $convInfo = $null
+                $workingModelPath = $destPath
+                if ($isImage) {
+                    $convInfo = & "$PSScriptRoot\Convert-ImageToFab.ps1" `
+                        -ImagePath $destPath `
+                        -JobType $jobType `
+                        -TargetWidthMm $targetWidth
+                    $workingModelPath = $convInfo.OutputFile
+                }
+
+                # 3. Auto-Select Best Machine in the Shop
+                $rankedMachines = & "$PSScriptRoot\Select-BestMachine.ps1" `
+                    -JobType $jobType `
+                    -MaterialCategory $materialCat `
+                    -MultiColor $multiColor `
+                    -MultiMaterial $multiMaterial `
+                    -TargetX $targetWidth `
+                    -TargetY $targetWidth `
+                    -TargetZ $targetWidth
+
+                $bestMachine = @($rankedMachines)[0]
+
+                # 4. If 3DPrint, run dimension scan + build self-contained READY.3mf
+                $finalOutput = $workingModelPath
+                $scaleSummary = "100% (Native 2D/CAD scale)"
+
+                if ($jobType -eq "3DPrint" -and (Test-Path $workingModelPath)) {
+                    $wExt = [System.IO.Path]::GetExtension($workingModelPath).ToLower()
+                    if ($wExt -in @(".stl", ".3mf")) {
+                        $dims = & "$PSScriptRoot\Get-ModelDimensions.ps1" -ModelPath $workingModelPath
+                        $matList = if ($materialCat -match "cf") { @("flashforge-pla-cf") } else { @("generic-pla") }
+                        if ($multiColor -and $bestMachine.Toolheads -gt 1) {
+                            $matList = @("flashforge-pla-cf", "generic-pla", "translucent-petg", "generic-pla")[0..([math]::Min(3, $bestMachine.Toolheads - 1))]
+                        }
+                        elseif ($multiMaterial -and $bestMachine.Toolheads -gt 1) {
+                            $matList = @("flashforge-pla-cf", "generic-pva")
+                        }
+
+                        $prep = & "$PSScriptRoot\Invoke-ModelPrep.ps1" `
+                            -PrinterId $bestMachine.PrinterId `
+                            -RawX $dims.X_mm -RawY $dims.Y_mm -RawZ $dims.Z_mm `
+                            -MaterialIds $matList
+
+                        $scaleSummary = "$($prep.UniformScalePct)% ($($prep.FinalSizeMm) mm)"
+                        $modeStr = if ($multiMaterial) { "MultiMaterialSupport" } elseif ($multiColor) { "MultiColor" } else { "SingleColor" }
+                        $baseName = [System.IO.Path]::GetFileNameWithoutExtension($safeFileName)
+                        $ready3mf = Join-Path $OutputDir "${baseName}_$($bestMachine.PrinterId)_${modeStr}_READY.3mf"
+
+                        & "$PSScriptRoot\Set-MultiMaterialMap.ps1" `
+                            -InputModel $workingModelPath `
+                            -Output3mf $ready3mf `
+                            -PrinterId $bestMachine.PrinterId `
+                            -PresetId "statue-high-detail" `
+                            -MaterialIds $matList `
+                            -SlotColors $slotColors `
+                            -Mode $modeStr `
+                            -ScalePct $prep.UniformScalePct
+
+                        $finalOutput = $ready3mf
+                    }
+                }
+
+                $respObj = [PSCustomObject]@{
+                    BestMachine   = $bestMachine
+                    AllCandidates = @($rankedMachines)
+                    ScaleSummary  = $scaleSummary
+                    OutputFile    = [System.IO.Path]::GetFileName($finalOutput)
+                    OutputPath    = $finalOutput
+                    ExtraNotes    = $(if ($convInfo) { $convInfo.Notes } else { "Direct mesh processed and configured." })
+                } | ConvertTo-Json -Depth 8
+
+                $buffer = [System.Text.Encoding]::UTF8.GetBytes($respObj)
                 $response.ContentType = "application/json; charset=utf-8"
                 $response.ContentLength64 = $buffer.Length
                 $response.OutputStream.Write($buffer, 0, $buffer.Length)
             }
-            elseif ($path -eq "/api/build3mf" -and $request.HttpMethod -eq "POST") {
+            elseif ($path -eq "/api/printer" -and $request.HttpMethod -eq "POST") {
                 $reader = New-Object System.IO.StreamReader($request.InputStream)
                 $body = $reader.ReadToEnd() | ConvertFrom-Json
-
-                $prepResult = & "$PSScriptRoot\Invoke-ModelPrep.ps1" `
-                    -PrinterId $body.printerId `
-                    -RawX ([double]$body.rawX) `
-                    -RawY ([double]$body.rawY) `
-                    -RawZ ([double]$body.rawZ) `
-                    -MaterialIds $body.materials
-
-                $modelFullPath = Join-Path $RootDir $body.modelFile
-                $baseName = [System.IO.Path]::GetFileNameWithoutExtension($modelFullPath)
-                $outFileName = "${baseName}_$($body.printerId)_$($body.mode)_READY.3mf"
-                $outFullPath = Join-Path $OutputDir $outFileName
-
-                if (Test-Path $modelFullPath) {
-                    & "$PSScriptRoot\Set-MultiMaterialMap.ps1" `
-                        -InputModel $modelFullPath `
-                        -Output3mf $outFullPath `
-                        -PrinterId $body.printerId `
-                        -PresetId $body.presetId `
-                        -MaterialIds $body.materials `
-                        -SlotColors $body.slotColors `
-                        -Mode $body.mode `
-                        -ScalePct $prepResult.UniformScalePct
-                }
-
-                $respPayload = [PSCustomObject]@{
-                    Prep         = $prepResult
-                    OutputExists = (Test-Path $outFullPath)
-                    OutputPath   = $outFullPath
-                    OutputFile   = $outFileName
-                } | ConvertTo-Json -Depth 6
-
-                $buffer = [System.Text.Encoding]::UTF8.GetBytes($respPayload)
+                $newPrinter = & "$PSScriptRoot\Add-PrinterProfile.ps1" `
+                    -Vendor $body.vendor -ModelName $body.modelName `
+                    -BedX ([double]$body.bedX) -BedY ([double]$body.bedY) -BedZ ([double]$body.bedZ) `
+                    -Toolheads ([int]$body.toolheads) -SwapSystem $body.swapSystem `
+                    -NozzleDiameter ([double]$body.nozzleDiameter) -Slot1NozzleMaterial $body.slot1NozzleMaterial `
+                    -SlicerEngine $body.slicerEngine
+                $resultJson = $newPrinter | ConvertTo-Json -Depth 10
+                $buffer = [System.Text.Encoding]::UTF8.GetBytes($resultJson)
                 $response.ContentType = "application/json; charset=utf-8"
                 $response.ContentLength64 = $buffer.Length
                 $response.OutputStream.Write($buffer, 0, $buffer.Length)

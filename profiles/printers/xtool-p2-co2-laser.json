@@ -1,0 +1,15 @@
+{
+  "id": "xtool-p2-co2-laser",
+  "vendor": "xTool",
+  "printer_name": "xTool P2 55W CO2 Laser",
+  "category": "Laser",
+  "slicer_engine": "LightBurn / xTool Creative Space",
+  "slicer_profile": "xTool P2 55W",
+  "build_volume_mm": { "x": 600, "y": 308, "z": 215 },
+  "toolheads": 1,
+  "swap_system": "Laser Head",
+  "supported_materials": ["wood", "acrylic", "leather", "anodized-aluminum", "slate", "coated-metal"],
+  "nozzles": [
+    { "slot": 1, "diameter": 0.1, "material": "55W CO2 Optical", "abrasive_ready": true }
+  ]
+}

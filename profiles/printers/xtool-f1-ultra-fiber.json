@@ -1,0 +1,16 @@
+{
+  "id": "xtool-f1-ultra-fiber",
+  "vendor": "xTool",
+  "printer_name": "xTool F1 Ultra 20W Fiber + Diode",
+  "category": "MetalFab",
+  "slicer_engine": "LightBurn / xTool Creative Space",
+  "slicer_profile": "xTool F1 Ultra Fiber",
+  "build_volume_mm": { "x": 220, "y": 220, "z": 100 },
+  "toolheads": 2,
+  "swap_system": "Dual Galvo (Fiber + Diode)",
+  "supported_materials": ["stainless-steel", "aluminum", "brass", "titanium", "wood", "acrylic"],
+  "nozzles": [
+    { "slot": 1, "diameter": 0.03, "material": "20W 1064nm Fiber Laser", "abrasive_ready": true },
+    { "slot": 2, "diameter": 0.08, "material": "20W 455nm Blue Diode", "abrasive_ready": true }
+  ]
+}

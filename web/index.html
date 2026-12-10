@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>3D Print Orchestrator</title>
+  <title>Universal Digital Fabrication Studio</title>
   <style>
     :root {
-      --bg: #0f172a;
+      --bg: #0b1120;
       --card: #1e293b;
       --border: #334155;
       --text: #f8fafc;
@@ -14,313 +14,158 @@
       --accent: #38bdf8;
       --accent-hover: #0284c7;
       --success: #22c55e;
-      --secondary: #334155;
+      --highlight: #1e3a8a;
     }
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     body { margin: 0; background: var(--bg); color: var(--text); padding: 24px; }
-    .container { max-width: 1060px; margin: 0 auto; }
+    .container { max-width: 1040px; margin: 0 auto; }
     header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 16px; margin-bottom: 24px; }
     h1 { margin: 0; font-size: 1.5rem; }
-    .badge { background: #0c4a6e; color: var(--accent); padding: 4px 10px; border-radius: 999px; font-size: 0.8rem; font-weight: 600; }
-    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px; }
-    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin-bottom: 20px; }
-    .grid .card { margin-bottom: 0; }
-    .card h2 { margin-top: 0; font-size: 1.1rem; color: var(--accent); display: flex; justify-content: space-between; align-items: center; }
-    label { display: block; font-size: 0.85rem; color: var(--muted); margin: 12px 0 6px; }
-    select, input { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid var(--border); background: #0f172a; color: var(--text); font-size: 0.95rem; }
-    input[type="file"] { padding: 8px; cursor: pointer; }
-    .upload-grid { display: grid; grid-template-columns: 1.5fr 1.2fr 1fr auto; gap: 12px; align-items: end; }
-    .printer-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; align-items: end; }
-    .slot-row { display: grid; grid-template-columns: 70px 1fr 50px; gap: 8px; align-items: center; margin-bottom: 8px; }
-    .slot-label { font-size: 0.85rem; font-weight: 600; color: var(--muted); }
-    input[type="color"] { padding: 2px; height: 38px; cursor: pointer; }
-    button { width: 100%; margin-top: 18px; padding: 12px; border: none; border-radius: 8px; background: var(--accent); color: #0f172a; font-weight: 700; font-size: 1rem; cursor: pointer; }
-    button:hover { background: var(--accent-hover); color: #fff; }
-    button.btn-sm { margin-top: 0; width: auto; background: var(--secondary); color: var(--text); border: 1px solid var(--border); padding: 8px 14px; font-size: 0.85rem; }
-    button.btn-sm:hover { background: var(--accent); color: #0f172a; }
-    .output-box { background: #020617; border: 1px solid var(--border); border-radius: 8px; padding: 16px; font-family: Consolas, monospace; font-size: 0.9rem; white-space: pre-wrap; color: var(--success); }
-    .dims-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
-    .hidden { display: none; }
+    .badge { background: #0c4a6e; color: var(--accent); padding: 5px 12px; border-radius: 999px; font-size: 0.8rem; font-weight: 600; }
+    .steps-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 22px; }
+    .card h2 { margin-top: 0; font-size: 1.1rem; color: var(--accent); }
+    .job-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+    .job-option { background: #0f172a; border: 2px solid var(--border); border-radius: 10px; padding: 12px; cursor: pointer; transition: 0.15s; }
+    .job-option.active { border-color: var(--accent); background: #0c4a6e44; }
+    .job-option strong { display: block; font-size: 0.95rem; margin-bottom: 3px; }
+    .job-option span { font-size: 0.78rem; color: var(--muted); }
+    label { display: block; font-size: 0.85rem; color: var(--muted); margin: 14px 0 6px; }
+    select, input[type="number"], input[type="file"] { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid var(--border); background: #0f172a; color: var(--text); font-size: 0.95rem; }
+    .toggle-row { display: flex; gap: 12px; margin-top: 10px; }
+    .toggle-pill { flex: 1; background: #0f172a; border: 1px solid var(--border); border-radius: 8px; padding: 10px; display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 0.9rem; }
+    .colors-row { display: flex; gap: 10px; margin-top: 8px; }
+    input[type="color"] { width: 100%; height: 38px; border: 1px solid var(--border); border-radius: 6px; background: #0f172a; cursor: pointer; }
+    button.primary { width: 100%; margin-top: 20px; padding: 14px; border: none; border-radius: 10px; background: var(--accent); color: #0f172a; font-weight: 800; font-size: 1.05rem; cursor: pointer; }
+    button.primary:hover { background: var(--accent-hover); color: #fff; }
+    .winner-banner { background: #052e16; border: 1px solid #16a34a; border-radius: 12px; padding: 18px; margin-top: 20px; display: none; }
+    .winner-banner h3 { margin: 0 0 8px; color: #4ade80; font-size: 1.15rem; }
+    .mono-out { background: #020617; border: 1px solid var(--border); border-radius: 8px; padding: 14px; font-family: Consolas, monospace; font-size: 0.88rem; white-space: pre-wrap; color: #e2e8f0; margin-top: 12px; }
   </style>
 </head>
 <body>
   <div class="container">
     <header>
       <div>
-        <h1>3D Print Orchestrator</h1>
-        <small style="color: var(--muted)">Multi-Vendor Fleet Manager • Auto-Fit Scaling • Ready-to-Slice .3MF Builder</small>
+        <h1>Universal Digital Fabrication Studio</h1>
+        <small style="color: var(--muted)">Upload a Picture or 3D File • Auto-Pick Best Machine (3D Print, Laser, CNC, Metal Fab)</small>
       </div>
-      <div style="display:flex; gap:10px; align-items:center;">
-        <button class="btn-sm" onclick="togglePrinterModal()">+ Add Vendor Machine</button>
-        <span class="badge">PowerShell + 3MF</span>
-      </div>
+      <span class="badge">Beginner-to-Fabricator Engine</span>
     </header>
 
-    <div class="card hidden" id="addPrinterCard">
-      <h2>
-        <span>+ Register New 3D Printer (Any Vendor)</span>
-        <button class="btn-sm" onclick="togglePrinterModal()">Close</button>
-      </h2>
-      <div class="printer-grid">
-        <div>
-          <label style="margin-top:0">Vendor / Brand</label>
-          <input type="text" id="pVendor" list="vendorSuggestions" placeholder="e.g., Bambu Lab, Prusa, Creality" />
-          <datalist id="vendorSuggestions">
-            <option value="Flashforge">
-            <option value="Bambu Lab">
-            <option value="Prusa">
-            <option value="Creality">
-            <option value="Elegoo">
-            <option value="QIDI">
-            <option value="Anycubic">
-            <option value="Voron">
-          </datalist>
-        </div>
-        <div>
-          <label style="margin-top:0">Model Name</label>
-          <input type="text" id="pModel" placeholder="e.g., X1 Carbon, XL 5-Tool, K2 Plus" />
-        </div>
-        <div>
-          <label style="margin-top:0">Multi-Color / Swap System</label>
-          <select id="pSwapSystem">
-            <option value="Single">Single Nozzle</option>
-            <option value="AMS / MMU">AMS / MMU / CFS (Filament Changer)</option>
-            <option value="Toolchanger / FlashSwap">Toolchanger / FlashSwap (Multi-Head)</option>
-            <option value="IDEX">IDEX (Dual Extruder)</option>
-          </select>
-        </div>
-        <div>
-          <label style="margin-top:0">Color Channels / Toolheads</label>
-          <input type="number" id="pToolheads" min="1" max="16" value="4" />
-        </div>
-        <div>
-          <label>Build Volume X (mm)</label>
-          <input type="number" id="pBedX" value="256" />
-        </div>
-        <div>
-          <label>Build Volume Y (mm)</label>
-          <input type="number" id="pBedY" value="256" />
-        </div>
-        <div>
-          <label>Build Volume Z (mm)</label>
-          <input type="number" id="pBedZ" value="256" />
-        </div>
-        <div>
-          <label>Slot 1 Nozzle Material</label>
-          <select id="pNozzleMat">
-            <option value="Hardened Steel">Hardened Steel (CF/GF Ready)</option>
-            <option value="Stainless Steel">Stainless Steel</option>
-            <option value="Brass">Brass</option>
-            <option value="Ruby / Tungsten">Ruby / Tungsten</option>
-          </select>
-        </div>
-      </div>
-      <div style="display:grid; grid-template-columns: 1fr 1fr auto; gap:12px; align-items:end; margin-top:12px;">
-        <div>
-          <label style="margin-top:0">Nozzle Diameter (mm)</label>
-          <input type="number" id="pNozzleDia" step="0.1" value="0.4" />
-        </div>
-        <div>
-          <label style="margin-top:0">Target Slicer Engine</label>
-          <select id="pSlicerEngine">
-            <option value="OrcaSlicer">OrcaSlicer</option>
-            <option value="Orca-Flashforge">Orca-Flashforge</option>
-            <option value="Bambu Studio">Bambu Studio</option>
-            <option value="PrusaSlicer">PrusaSlicer</option>
-          </select>
-        </div>
-        <button class="btn-sm" style="padding:10px 22px; background:var(--accent); color:#0f172a; font-weight:700;" onclick="saveNewPrinter()">Save Machine Profile</button>
-      </div>
-    </div>
-
-    <div class="card">
-      <h2>+ Import & Auto-Scan New Model (.STL / .3MF)</h2>
-      <div class="upload-grid">
-        <div>
-          <label style="margin-top:0">Choose .STL or .3MF File</label>
-          <input type="file" id="fileInput" accept=".stl,.3mf" onchange="onFilePicked()" />
-        </div>
-        <div>
-          <label style="margin-top:0">Model Display Name</label>
-          <input type="text" id="newModelName" placeholder="e.g., Cyber Samurai" />
-        </div>
-        <div>
-          <label style="margin-top:0">Default Preset</label>
-          <select id="uploadPresetSelect"></select>
-        </div>
-        <button class="btn-sm" style="padding:10px 18px;" id="uploadBtn" onclick="uploadAndScanModel()">Upload & Scan</button>
-      </div>
-    </div>
-
-    <div class="grid">
+    <div class="steps-grid">
       <div class="card">
-        <h2>1. Model & Printer Selection</h2>
-        <label>Select Model from Library</label>
-        <select id="modelSelect" onchange="onModelChange()"></select>
+        <h2>Step 1: Upload Picture or Model & Pick Job</h2>
+        <label style="margin-top:0">Upload Picture (.PNG, .JPG, .WEBP) or 3D Model (.STL, .3MF)</label>
+        <input type="file" id="sourceFile" accept=".png,.jpg,.jpeg,.webp,.bmp,.stl,.3mf" />
 
-        <label>Raw Dimensions (mm)</label>
-        <div class="dims-row">
-          <input type="number" id="rawX" step="0.01" placeholder="X (mm)" />
-          <input type="number" id="rawY" step="0.01" placeholder="Y (mm)" />
-          <input type="number" id="rawZ" step="0.01" placeholder="Z (mm)" />
+        <label>What do you want to create?</label>
+        <div class="job-cards" id="jobCards">
+          <div class="job-option active" data-job="3DPrint" onclick="selectJob('3DPrint', this)">
+            <strong>3D Print Object</strong>
+            <span>Statues, figurines, parts & prototypes</span>
+          </div>
+          <div class="job-option" data-job="LaserEngrave" onclick="selectJob('LaserEngrave', this)">
+            <strong>Laser Engrave / Cut</strong>
+            <span>Wood signs, acrylic, leather & slate</span>
+          </div>
+          <div class="job-option" data-job="MetalFab" onclick="selectJob('MetalFab', this)">
+            <strong>Metal Fabrication</strong>
+            <span>Fiber laser steel/aluminum marking & cuts</span>
+          </div>
+          <div class="job-option" data-job="CNCMill" onclick="selectJob('CNCMill', this)">
+            <strong>CNC Router / Mill</strong>
+            <span>Carved hardwood, aluminum plates & jigs</span>
+          </div>
         </div>
 
-        <label>Target Printer (Grouped by Vendor)</label>
-        <select id="printerSelect" onchange="onPrinterChange()"></select>
-
-        <label>Quality & Support Preset</label>
-        <select id="presetSelect"></select>
+        <label>Target Width / Size (mm)</label>
+        <input type="number" id="targetWidth" value="180" min="10" max="1200" />
       </div>
 
       <div class="card">
-        <h2>2. Color & Material Mode</h2>
-        <label>Print Mode</label>
-        <select id="modeSelect" onchange="renderSlots()">
-          <option value="SingleColor">Single Color (Slot 1 Only)</option>
-          <option value="MultiColor">Multi-Color (Slots 1–N)</option>
-          <option value="MultiMaterialSupport">Multi-Material (Model + Breakaway Support)</option>
+        <h2>Step 2: Material, Colors & Smart Device Routing</h2>
+        <label style="margin-top:0">Primary Material</label>
+        <select id="materialCat">
+          <option value="pla">Standard PLA / Tough Plastic</option>
+          <option value="pla-cf">Carbon-Fiber Composite (PLA-CF / PETG-CF)</option>
+          <option value="stainless-steel">Stainless Steel / Titanium</option>
+          <option value="aluminum">Aluminum / Brass</option>
+          <option value="wood">Hardwood / Plywood</option>
+          <option value="acrylic">Cast Acrylic</option>
         </select>
 
-        <label>Toolhead / Channel Assignments</label>
-        <div id="slotsContainer"></div>
+        <label>Color & Material Options</label>
+        <div class="toggle-row">
+          <label class="toggle-pill" style="margin:0">
+            <input type="checkbox" id="chkMultiColor" onchange="toggleColorPickers()" />
+            <span>Multi-Color</span>
+          </label>
+          <label class="toggle-pill" style="margin:0">
+            <input type="checkbox" id="chkMultiMaterial" />
+            <span>Multi-Material / Soluble Support</span>
+          </label>
+        </div>
 
-        <button onclick="calculateAndPrepare()">Generate Ready-to-Slice .3MF</button>
+        <div id="colorPickerWrap" style="display:none;">
+          <label>Choose Filament / Inlay Colors (Slots 1–4)</label>
+          <div class="colors-row">
+            <input type="color" id="c1" value="#2b2d2f" />
+            <input type="color" id="c2" value="#d91e2a" />
+            <input type="color" id="c3" value="#1e3a8a" />
+            <input type="color" id="c4" value="#eab308" />
+          </div>
+        </div>
+
+        <button class="primary" id="runBtn" onclick="runSmartWizard()">Auto-Pick Best Machine & Build Ready File</button>
       </div>
     </div>
 
-    <div class="output-box" id="outputBox">Ready. Upload an STL/3MF above, select your printer, and generate a ready-to-slice .3MF file.</div>
+    <div class="winner-banner" id="winnerBanner">
+      <h3 id="winnerTitle">Recommended Device: ...</h3>
+      <div id="winnerReason" style="color:#bbf7d0; font-size:0.92rem;"></div>
+      <div class="mono-out" id="wizardDetails"></div>
+    </div>
   </div>
 
   <script>
-    let configData = { printers: [], materials: [], presets: [], models: [] };
+    let selectedJob = '3DPrint';
 
-    function togglePrinterModal() {
-      document.getElementById('addPrinterCard').classList.toggle('hidden');
+    function selectJob(job, el) {
+      selectedJob = job;
+      document.querySelectorAll('.job-option').forEach(c => c.classList.remove('active'));
+      el.classList.add('active');
+
+      const matSel = document.getElementById('materialCat');
+      if (job === 'MetalFab') matSel.value = 'stainless-steel';
+      else if (job === 'LaserEngrave') matSel.value = 'wood';
+      else if (job === 'CNCMill') matSel.value = 'aluminum';
+      else matSel.value = 'pla';
     }
 
-    async function loadConfig(selectFileName = null, selectPrinterId = null) {
-      const res = await fetch('/api/config');
-      configData = await res.json();
-
-      const modelSel = document.getElementById('modelSelect');
-      modelSel.innerHTML = '';
-      let selectedModelIdx = 0;
-      configData.models.forEach((m, idx) => {
-        modelSel.innerHTML += `<option value="${idx}">${m.name}</option>`;
-        if (selectFileName && m.file.endsWith(selectFileName)) {
-          selectedModelIdx = idx;
-        }
-      });
-      modelSel.value = selectedModelIdx;
-
-      const printerSel = document.getElementById('printerSelect');
-      const prevPrinter = selectPrinterId || printerSel.value;
-      printerSel.innerHTML = '';
-
-      const grouped = {};
-      configData.printers.forEach(p => {
-        const v = p.vendor || 'Other';
-        if (!grouped[v]) grouped[v] = [];
-        grouped[v].push(p);
-      });
-
-      Object.keys(grouped).sort().forEach(vendor => {
-        const optGroup = document.createElement('optgroup');
-        optGroup.label = vendor;
-        grouped[vendor].forEach(p => {
-          const opt = document.createElement('option');
-          opt.value = p.id;
-          opt.textContent = `${p.printer_name} (${p.build_volume_mm.x}x${p.build_volume_mm.y}x${p.build_volume_mm.z}mm • ${p.swap_system})`;
-          optGroup.appendChild(opt);
-        });
-        printerSel.appendChild(optGroup);
-      });
-
-      if (prevPrinter && configData.printers.some(p => p.id === prevPrinter)) {
-        printerSel.value = prevPrinter;
-      }
-
-      const presetSel = document.getElementById('presetSelect');
-      const uploadPresetSel = document.getElementById('uploadPresetSelect');
-      if (presetSel.options.length === 0) {
-        configData.presets.forEach(pr => {
-          const opt = `<option value="${pr.id}">${pr.name}</option>`;
-          presetSel.innerHTML += opt;
-          uploadPresetSel.innerHTML += opt;
-        });
-      }
-
-      onModelChange();
-      onPrinterChange();
+    function toggleColorPickers() {
+      const show = document.getElementById('chkMultiColor').checked;
+      document.getElementById('colorPickerWrap').style.display = show ? 'block' : 'none';
     }
 
-    async function saveNewPrinter() {
-      const outBox = document.getElementById('outputBox');
-      const payload = {
-        vendor: document.getElementById('pVendor').value.trim() || 'Custom',
-        modelName: document.getElementById('pModel').value.trim(),
-        bedX: parseFloat(document.getElementById('pBedX').value),
-        bedY: parseFloat(document.getElementById('pBedY').value),
-        bedZ: parseFloat(document.getElementById('pBedZ').value),
-        toolheads: parseInt(document.getElementById('pToolheads').value, 10),
-        swapSystem: document.getElementById('pSwapSystem').value,
-        nozzleDiameter: parseFloat(document.getElementById('pNozzleDia').value),
-        slot1NozzleMaterial: document.getElementById('pNozzleMat').value,
-        slicerEngine: document.getElementById('pSlicerEngine').value
-      };
+    async function runSmartWizard() {
+      const fileInput = document.getElementById('sourceFile');
+      const banner = document.getElementById('winnerBanner');
+      const title = document.getElementById('winnerTitle');
+      const reason = document.getElementById('winnerReason');
+      const details = document.getElementById('wizardDetails');
+      const btn = document.getElementById('runBtn');
 
-      if (!payload.modelName) {
-        outBox.textContent = '[ERROR] Please enter a Model Name for the printer.';
-        return;
-      }
-
-      const res = await fetch('/api/printer', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
-      const data = await res.json();
-      if (!res.ok || data.error) {
-        outBox.textContent = `[ERROR] ${data.error || 'Could not save printer profile.'}`;
-        return;
-      }
-
-      togglePrinterModal();
-      await loadConfig(null, data.id);
-      outBox.textContent =
-        `[PRINTER ADDED]\n` +
-        `Vendor:       ${data.vendor}\n` +
-        `Machine:      ${data.printer_name}\n` +
-        `Build Volume: ${data.build_volume_mm.x} x ${data.build_volume_mm.y} x ${data.build_volume_mm.z} mm\n` +
-        `System:       ${data.swap_system} (${data.toolheads} channel(s))`;
-    }
-
-    function onFilePicked() {
-      const fileInput = document.getElementById('fileInput');
-      if (fileInput.files.length > 0) {
-        const rawName = fileInput.files[0].name.replace(/\.(stl|3mf)$/i, '').replace(/[_-]+/g, ' ');
-        document.getElementById('newModelName').value = rawName;
-      }
-    }
-
-    async function uploadAndScanModel() {
-      const fileInput = document.getElementById('fileInput');
-      const outBox = document.getElementById('outputBox');
       if (fileInput.files.length === 0) {
-        outBox.textContent = '[ERROR] Please select an .stl or .3mf file first.';
+        alert('Please upload a picture (.png/.jpg) or 3D file (.stl/.3mf) first.');
         return;
       }
 
-      const file = fileInput.files[0];
-      const displayName = document.getElementById('newModelName').value.trim() || file.name;
-      const defaultPreset = document.getElementById('uploadPresetSelect').value;
-      const uploadBtn = document.getElementById('uploadBtn');
-
-      uploadBtn.disabled = true;
-      uploadBtn.textContent = 'Scanning...';
-      outBox.textContent = `Uploading and scanning mesh vertices for "${file.name}"...`;
+      btn.disabled = true;
+      btn.textContent = 'Analyzing File & Matching Best Machine...';
 
       try {
+        const file = fileInput.files[0];
         const arrayBuffer = await file.arrayBuffer();
         const bytes = new Uint8Array(arrayBuffer);
         let binary = '';
@@ -330,127 +175,50 @@
         }
         const base64Data = btoa(binary);
 
-        const res = await fetch('/api/upload', {
+        const payload = {
+          fileName: file.name,
+          base64Data,
+          jobType: selectedJob,
+          materialCategory: document.getElementById('materialCat').value,
+          multiColor: document.getElementById('chkMultiColor').checked,
+          multiMaterial: document.getElementById('chkMultiMaterial').checked,
+          targetWidthMm: parseFloat(document.getElementById('targetWidth').value),
+          slotColors: [
+            document.getElementById('c1').value,
+            document.getElementById('c2').value,
+            document.getElementById('c3').value,
+            document.getElementById('c4').value
+          ]
+        };
+
+        const res = await fetch('/api/wizard', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ fileName: file.name, displayName, defaultPreset, base64Data })
+          body: JSON.stringify(payload)
         });
-
         const data = await res.json();
-        if (!res.ok || data.error) throw new Error(data.error || 'Failed to scan model.');
+        if (!res.ok || data.error) throw new Error(data.error || 'Wizard failed.');
 
-        await loadConfig(file.name);
-        outBox.textContent =
-          `[MODEL IMPORTED & SCANNED]\n` +
-          `File:       ${data.File} (${data.Format})\n` +
-          `Dimensions: ${data.X_mm} x ${data.Y_mm} x ${data.Z_mm} mm\n` +
-          `Status:     Saved to models\\${data.File} and registered in library.json`;
+        banner.style.display = 'block';
+        title.textContent = `Best Device Selected: ${data.BestMachine.PrinterName} (${data.BestMachine.Vendor})`;
+        reason.textContent = `Why this machine won: ${data.BestMachine.Reasons}`;
+        details.textContent =
+          `[READY-TO-RUN OUTPUT GENERATED]\n` +
+          `Output File:    output\\${data.OutputFile}\n` +
+          `Target Software: ${data.BestMachine.Slicer}\n` +
+          `Auto-Scale/Fit:  ${data.ScaleSummary}\n` +
+          `System / Head:   ${data.BestMachine.SwapSystem} (${data.BestMachine.Toolheads} channel(s))\n` +
+          `Notes:           ${data.ExtraNotes}`;
       } catch (err) {
-        outBox.textContent = `[ERROR] ${err.message}`;
+        banner.style.display = 'block';
+        title.textContent = 'Error Processing Job';
+        reason.textContent = err.message;
+        details.textContent = '';
       } finally {
-        uploadBtn.disabled = false;
-        uploadBtn.textContent = 'Upload & Scan';
+        btn.disabled = false;
+        btn.textContent = 'Auto-Pick Best Machine & Build Ready File';
       }
     }
-
-    function onModelChange() {
-      const m = configData.models[document.getElementById('modelSelect').value];
-      if (!m) return;
-      document.getElementById('rawX').value = m.raw_dimensions_mm.x;
-      document.getElementById('rawY').value = m.raw_dimensions_mm.y;
-      document.getElementById('rawZ').value = m.raw_dimensions_mm.z;
-    }
-
-    function onPrinterChange() {
-      const pId = document.getElementById('printerSelect').value;
-      const printer = configData.printers.find(p => p.id === pId);
-      const modeSel = document.getElementById('modeSelect');
-      if (printer && printer.toolheads === 1) {
-        modeSel.value = 'SingleColor';
-      }
-      renderSlots();
-    }
-
-    function renderSlots() {
-      const pId = document.getElementById('printerSelect').value;
-      const printer = configData.printers.find(p => p.id === pId);
-      const mode = document.getElementById('modeSelect').value;
-      const container = document.getElementById('slotsContainer');
-      container.innerHTML = '';
-
-      const maxSlots = (mode === 'SingleColor' || !printer) ? 1 : printer.toolheads;
-      const palette = ['#2b2d2f', '#d91e2a', '#1e3a8a', '#eab308', '#10b981', '#8b5cf6', '#f97316', '#ec4899'];
-
-      for (let i = 1; i <= maxSlots; i++) {
-        let optionsHtml = '';
-        configData.materials.forEach(mat => {
-          optionsHtml += `<option value="${mat.id}">${mat.name}</option>`;
-        });
-        const defaultColor = palette[(i - 1) % palette.length];
-        container.innerHTML += `
-          <div class="slot-row">
-            <span class="slot-label">Slot ${i}</span>
-            <select id="slotMat_${i}">${optionsHtml}</select>
-            <input type="color" id="slotColor_${i}" value="${defaultColor}" />
-          </div>
-        `;
-      }
-    }
-
-    async function calculateAndPrepare() {
-      const outBox = document.getElementById('outputBox');
-      const pId = document.getElementById('printerSelect').value;
-      const presetId = document.getElementById('presetSelect').value;
-      const mode = document.getElementById('modeSelect').value;
-      const rawX = parseFloat(document.getElementById('rawX').value);
-      const rawY = parseFloat(document.getElementById('rawY').value);
-      const rawZ = parseFloat(document.getElementById('rawZ').value);
-      const model = configData.models[document.getElementById('modelSelect').value];
-
-      const matSelects = document.querySelectorAll('[id^="slotMat_"]');
-      const materials = Array.from(matSelects).map(s => s.value);
-
-      const colorInputs = document.querySelectorAll('[id^="slotColor_"]');
-      const slotColors = Array.from(colorInputs).map(c => c.value);
-
-      outBox.textContent = 'Building ready-to-slice .3mf file...';
-
-      const res = await fetch('/api/build3mf', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          modelFile: model.file,
-          printerId: pId,
-          presetId: presetId,
-          mode: mode,
-          rawX, rawY, rawZ,
-          materials,
-          slotColors
-        })
-      });
-      const result = await res.json();
-      if (!res.ok || result.error) {
-        outBox.textContent = `[ERROR] ${result.error || 'Failed to build .3mf'}`;
-        return;
-      }
-
-      const data = result.Prep;
-      const statusMsg = result.OutputExists
-        ? `CREATED! Open output\\${result.OutputFile} in your slicer and click Slice Plate.`
-        : `NOTE: Upload the source mesh via the box above first so the .3mf file can be generated.`;
-
-      outBox.textContent =
-        `[READY-TO-SLICE .3MF GENERATED]\n` +
-        `Printer:       ${data.Printer} (${data.SwapSystem})\n` +
-        `Uniform Scale: ${data.UniformScalePct}% (Pre-scaled & centered on bed)\n` +
-        `Final Size:    ${data.FinalSizeMm} mm\n` +
-        `Mode:          ${mode}\n` +
-        `Materials:     ${data.Materials}\n` +
-        `Colors:        ${slotColors.join(', ')}\n` +
-        `Status:        ${statusMsg}`;
-    }
-
-    loadConfig();
   </script>
 </body>
 </html>

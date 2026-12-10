@@ -1,0 +1,15 @@
+{
+  "id": "shapeoko-5-pro-cnc",
+  "vendor": "Carbide 3D",
+  "printer_name": "Shapeoko 5 Pro CNC Router",
+  "category": "CNC",
+  "slicer_engine": "Carbide Create / Fusion 360",
+  "slicer_profile": "Shapeoko 5 Pro 2x2",
+  "build_volume_mm": { "x": 610, "y": 610, "z": 155 },
+  "toolheads": 1,
+  "swap_system": "BitSetter ATC",
+  "supported_materials": ["aluminum", "brass", "hardwood", "plywood", "hdpe", "acrylic"],
+  "nozzles": [
+    { "slot": 1, "diameter": 3.175, "material": "1/8in Carbide Endmill", "abrasive_ready": true }
+  ]
+}
