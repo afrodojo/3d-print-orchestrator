@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -48,15 +48,14 @@
     <header>
       <div>
         <h1>3D Print Orchestrator</h1>
-        <small style="color: var(--muted)">Multi-Vendor Fleet Manager • Auto-Fit Scaling • Single / Multi-Color / Multi-Material</small>
+        <small style="color: var(--muted)">Multi-Vendor Fleet Manager • Auto-Fit Scaling • Ready-to-Slice .3MF Builder</small>
       </div>
       <div style="display:flex; gap:10px; align-items:center;">
         <button class="btn-sm" onclick="togglePrinterModal()">+ Add Vendor Machine</button>
-        <span class="badge">PowerShell + CLI</span>
+        <span class="badge">PowerShell + 3MF</span>
       </div>
     </header>
 
-    <!-- Add Vendor Machine Drawer -->
     <div class="card hidden" id="addPrinterCard">
       <h2>
         <span>+ Register New 3D Printer (Any Vendor)</span>
@@ -94,7 +93,6 @@
           <label style="margin-top:0">Color Channels / Toolheads</label>
           <input type="number" id="pToolheads" min="1" max="16" value="4" />
         </div>
-
         <div>
           <label>Build Volume X (mm)</label>
           <input type="number" id="pBedX" value="256" />
@@ -135,7 +133,6 @@
       </div>
     </div>
 
-    <!-- Import & Auto-Scan Model Card -->
     <div class="card">
       <h2>+ Import & Auto-Scan New Model (.STL / .3MF)</h2>
       <div class="upload-grid">
@@ -155,7 +152,6 @@
       </div>
     </div>
 
-    <!-- Main Configuration Grid -->
     <div class="grid">
       <div class="card">
         <h2>1. Model & Printer Selection</h2>
@@ -188,11 +184,11 @@
         <label>Toolhead / Channel Assignments</label>
         <div id="slotsContainer"></div>
 
-        <button onclick="calculateAndPrepare()">Calculate Fit & Generate Slice Command</button>
+        <button onclick="calculateAndPrepare()">Generate Ready-to-Slice .3MF</button>
       </div>
     </div>
 
-    <div class="output-box" id="outputBox">Ready. Add any vendor's printer above, upload an STL/3MF, or select from your library.</div>
+    <div class="output-box" id="outputBox">Ready. Upload an STL/3MF above, select your printer, and generate a ready-to-slice .3MF file.</div>
   </div>
 
   <script>
@@ -206,19 +202,17 @@
       const res = await fetch('/api/config');
       configData = await res.json();
 
-      // Populate Models
       const modelSel = document.getElementById('modelSelect');
       modelSel.innerHTML = '';
       let selectedModelIdx = 0;
       configData.models.forEach((m, idx) => {
-        modelSel.innerHTML += <option value=""></option>;
+        modelSel.innerHTML += `<option value="${idx}">${m.name}</option>`;
         if (selectFileName && m.file.endsWith(selectFileName)) {
           selectedModelIdx = idx;
         }
       });
       modelSel.value = selectedModelIdx;
 
-      // Populate Printers grouped by Vendor
       const printerSel = document.getElementById('printerSelect');
       const prevPrinter = selectPrinterId || printerSel.value;
       printerSel.innerHTML = '';
@@ -236,7 +230,7 @@
         grouped[vendor].forEach(p => {
           const opt = document.createElement('option');
           opt.value = p.id;
-          opt.textContent = ${p.printer_name} (xxmm • );
+          opt.textContent = `${p.printer_name} (${p.build_volume_mm.x}x${p.build_volume_mm.y}x${p.build_volume_mm.z}mm • ${p.swap_system})`;
           optGroup.appendChild(opt);
         });
         printerSel.appendChild(optGroup);
@@ -246,12 +240,11 @@
         printerSel.value = prevPrinter;
       }
 
-      // Populate Presets
       const presetSel = document.getElementById('presetSelect');
       const uploadPresetSel = document.getElementById('uploadPresetSelect');
       if (presetSel.options.length === 0) {
         configData.presets.forEach(pr => {
-          const opt = <option value=""></option>;
+          const opt = `<option value="${pr.id}">${pr.name}</option>`;
           presetSel.innerHTML += opt;
           uploadPresetSel.innerHTML += opt;
         });
@@ -288,18 +281,18 @@
       });
       const data = await res.json();
       if (!res.ok || data.error) {
-        outBox.textContent = [ERROR] ;
+        outBox.textContent = `[ERROR] ${data.error || 'Could not save printer profile.'}`;
         return;
       }
 
       togglePrinterModal();
       await loadConfig(null, data.id);
       outBox.textContent =
-        [PRINTER ADDED]\n +
-        Vendor:       \n +
-        Machine:      \n +
-        Build Volume:  x  x  mm\n +
-        System:        ( channel(s));
+        `[PRINTER ADDED]\n` +
+        `Vendor:       ${data.vendor}\n` +
+        `Machine:      ${data.printer_name}\n` +
+        `Build Volume: ${data.build_volume_mm.x} x ${data.build_volume_mm.y} x ${data.build_volume_mm.z} mm\n` +
+        `System:       ${data.swap_system} (${data.toolheads} channel(s))`;
     }
 
     function onFilePicked() {
@@ -325,7 +318,7 @@
 
       uploadBtn.disabled = true;
       uploadBtn.textContent = 'Scanning...';
-      outBox.textContent = Uploading and scanning mesh vertices for ""...;
+      outBox.textContent = `Uploading and scanning mesh vertices for "${file.name}"...`;
 
       try {
         const arrayBuffer = await file.arrayBuffer();
@@ -348,12 +341,12 @@
 
         await loadConfig(file.name);
         outBox.textContent =
-          [MODEL IMPORTED & SCANNED]\n +
-          File:        ()\n +
-          Dimensions:  x  x  mm\n +
-          Status:     Saved to models\\ and registered in library.json;
+          `[MODEL IMPORTED & SCANNED]\n` +
+          `File:       ${data.File} (${data.Format})\n` +
+          `Dimensions: ${data.X_mm} x ${data.Y_mm} x ${data.Z_mm} mm\n` +
+          `Status:     Saved to models\\${data.File} and registered in library.json`;
       } catch (err) {
-        outBox.textContent = [ERROR] ;
+        outBox.textContent = `[ERROR] ${err.message}`;
       } finally {
         uploadBtn.disabled = false;
         uploadBtn.textContent = 'Upload & Scan';
@@ -391,20 +384,21 @@
       for (let i = 1; i <= maxSlots; i++) {
         let optionsHtml = '';
         configData.materials.forEach(mat => {
-          optionsHtml += <option value=""></option>;
+          optionsHtml += `<option value="${mat.id}">${mat.name}</option>`;
         });
         const defaultColor = palette[(i - 1) % palette.length];
-        container.innerHTML += 
+        container.innerHTML += `
           <div class="slot-row">
-            <span class="slot-label">Slot </span>
-            <select id="slotMat_"></select>
-            <input type="color" id="slotColor_" value="" />
+            <span class="slot-label">Slot ${i}</span>
+            <select id="slotMat_${i}">${optionsHtml}</select>
+            <input type="color" id="slotColor_${i}" value="${defaultColor}" />
           </div>
-        ;
+        `;
       }
     }
 
     async function calculateAndPrepare() {
+      const outBox = document.getElementById('outputBox');
       const pId = document.getElementById('printerSelect').value;
       const presetId = document.getElementById('presetSelect').value;
       const mode = document.getElementById('modeSelect').value;
@@ -416,23 +410,44 @@
       const matSelects = document.querySelectorAll('[id^="slotMat_"]');
       const materials = Array.from(matSelects).map(s => s.value);
 
-      const res = await fetch('/api/prepare', {
+      const colorInputs = document.querySelectorAll('[id^="slotColor_"]');
+      const slotColors = Array.from(colorInputs).map(c => c.value);
+
+      outBox.textContent = 'Building ready-to-slice .3mf file...';
+
+      const res = await fetch('/api/build3mf', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ printerId: pId, rawX, rawY, rawZ, materials })
+        body: JSON.stringify({
+          modelFile: model.file,
+          printerId: pId,
+          presetId: presetId,
+          mode: mode,
+          rawX, rawY, rawZ,
+          materials,
+          slotColors
+        })
       });
-      const data = await res.json();
+      const result = await res.json();
+      if (!res.ok || result.error) {
+        outBox.textContent = `[ERROR] ${result.error || 'Failed to build .3mf'}`;
+        return;
+      }
 
-      const matArg = materials.map(m => "").join(',');
-      const cliCmd = .\\src\\Invoke-HeadlessSlice.ps1 -ModelPath ".\\" -PrinterId "33628" -PresetId "" -MaterialIds  -Mode "";
+      const data = result.Prep;
+      const statusMsg = result.OutputExists
+        ? `CREATED! Open output\\${result.OutputFile} in your slicer and click Slice Plate.`
+        : `NOTE: Upload the source mesh via the box above first so the .3mf file can be generated.`;
 
-      document.getElementById('outputBox').textContent =
-        [VALIDATED CONFIGURATION]\n +
-        Printer:        ()\n +
-        Uniform Scale: %\n +
-        Final Size:     mm\n +
-        Materials:     \n\n +
-        [POWERSHELL SLICE COMMAND]\n;
+      outBox.textContent =
+        `[READY-TO-SLICE .3MF GENERATED]\n` +
+        `Printer:       ${data.Printer} (${data.SwapSystem})\n` +
+        `Uniform Scale: ${data.UniformScalePct}% (Pre-scaled & centered on bed)\n` +
+        `Final Size:    ${data.FinalSizeMm} mm\n` +
+        `Mode:          ${mode}\n` +
+        `Materials:     ${data.Materials}\n` +
+        `Colors:        ${slotColors.join(', ')}\n` +
+        `Status:        ${statusMsg}`;
     }
 
     loadConfig();
