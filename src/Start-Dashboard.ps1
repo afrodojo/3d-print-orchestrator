@@ -4,7 +4,7 @@
     upload/scan 3D models, assign materials/colors, and generate slice commands.
 #>
 param(
-    [int]$Port = 8085
+    [int]$Port = 9090
 )
 
 $RootDir = Split-Path -Parent $PSScriptRoot
