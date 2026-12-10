@@ -1,0 +1,10 @@
+{
+  "id": "flashforge-pla-cf",
+  "name": "Flashforge PLA-CF",
+  "slicer_filament": "Flashforge PLA-CF",
+  "requires_abrasive_nozzle": true,
+  "nozzle_temp_c": 215,
+  "bed_temp_c": 55,
+  "default_color_hex": "#2B2D2F",
+  "notes": "Matte finish, hides layer lines, requires Hardened Steel nozzle."
+}

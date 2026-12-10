@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3D Print Orchestrator</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-hover: #0284c7;
+      --success: #22c55e;
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 24px; }
+    .container { max-width: 980px; margin: 0 auto; }
+    header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 16px; margin-bottom: 24px; }
+    h1 { margin: 0; font-size: 1.5rem; }
+    .badge { background: #0c4a6e; color: var(--accent); padding: 4px 10px; border-radius: 999px; font-size: 0.8rem; font-weight: 600; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
+    .card h2 { margin-top: 0; font-size: 1.1rem; color: var(--accent); }
+    label { display: block; font-size: 0.85rem; color: var(--muted); margin: 12px 0 6px; }
+    select, input { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid var(--border); background: #0f172a; color: var(--text); font-size: 0.95rem; }
+    .slot-row { display: grid; grid-template-columns: 70px 1fr 50px; gap: 8px; align-items: center; margin-bottom: 8px; }
+    .slot-label { font-size: 0.85rem; font-weight: 600; color: var(--muted); }
+    input[type="color"] { padding: 2px; height: 38px; cursor: pointer; }
+    button { width: 100%; margin-top: 18px; padding: 12px; border: none; border-radius: 8px; background: var(--accent); color: #0f172a; font-weight: 700; font-size: 1rem; cursor: pointer; }
+    button:hover { background: var(--accent-hover); color: #fff; }
+    .output-box { margin-top: 20px; background: #020617; border: 1px solid var(--border); border-radius: 8px; padding: 16px; font-family: Consolas, monospace; font-size: 0.9rem; white-space: pre-wrap; color: var(--success); }
+    .dims-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>3D Print Orchestrator</h1>
+        <small style="color: var(--muted)">Flashforge Creator 5 Pro (FlashSwap) &amp; Adventurer 5M Pro</small>
+      </div>
+      <span class="badge">PowerShell + Orca CLI</span>
+    </header>
+
+    <div class="grid">
+      <div class="card">
+        <h2>1. Model &amp; Printer Selection</h2>
+        <label>Select Model from Library</label>
+        <select id="modelSelect" onchange="onModelChange()"></select>
+
+        <label>Raw Dimensions (mm)</label>
+        <div class="dims-row">
+          <input type="number" id="rawX" step="0.01" placeholder="X (mm)" />
+          <input type="number" id="rawY" step="0.01" placeholder="Y (mm)" />
+          <input type="number" id="rawZ" step="0.01" placeholder="Z (mm)" />
+        </div>
+
+        <label>Target Printer</label>
+        <select id="printerSelect" onchange="onPrinterChange()"></select>
+
+        <label>Quality &amp; Support Preset</label>
+        <select id="presetSelect"></select>
+      </div>
+
+      <div class="card">
+        <h2>2. Color &amp; Material Mode</h2>
+        <label>Print Mode</label>
+        <select id="modeSelect" onchange="renderSlots()">
+          <option value="SingleColor">Single Color (Slot 1 Only)</option>
+          <option value="MultiColor">Multi-Color (FlashSwap Slots 1–4)</option>
+          <option value="MultiMaterialSupport">Multi-Material (Model + Breakaway Support)</option>
+        </select>
+
+        <label>Toolhead / Nozzle Assignments</label>
+        <div id="slotsContainer"></div>
+
+        <button onclick="calculateAndPrepare()">Calculate Fit &amp; Generate Slice Command</button>
+      </div>
+    </div>
+
+    <div class="output-box" id="outputBox">Ready. Select your model, printer, and filament slots above.</div>
+  </div>
+
+  <script>
+    let configData = { printers: [], materials: [], presets: [], models: [] };
+
+    async function loadConfig() {
+      const res = await fetch('/api/config');
+      configData = await res.json();
+
+      const modelSel = document.getElementById('modelSelect');
+      configData.models.forEach((m, idx) => {
+        modelSel.innerHTML += `<option value="${idx}">${m.name}</option>`;
+      });
+
+      const printerSel = document.getElementById('printerSelect');
+      configData.printers.forEach(p => {
+        printerSel.innerHTML += `<option value="${p.id}">${p.printer_name} (${p.build_volume_mm.x}x${p.build_volume_mm.y}x${p.build_volume_mm.z}mm)</option>`;
+      });
+
+      const presetSel = document.getElementById('presetSelect');
+      configData.presets.forEach(pr => {
+        presetSel.innerHTML += `<option value="${pr.id}">${pr.name}</option>`;
+      });
+
+      onModelChange();
+      onPrinterChange();
+    }
+
+    function onModelChange() {
+      const m = configData.models[document.getElementById('modelSelect').value];
+      if (!m) return;
+      document.getElementById('rawX').value = m.raw_dimensions_mm.x;
+      document.getElementById('rawY').value = m.raw_dimensions_mm.y;
+      document.getElementById('rawZ').value = m.raw_dimensions_mm.z;
+    }
+
+    function onPrinterChange() {
+      const pId = document.getElementById('printerSelect').value;
+      const printer = configData.printers.find(p => p.id === pId);
+      const modeSel = document.getElementById('modeSelect');
+      if (printer && printer.toolheads === 1) {
+        modeSel.value = 'SingleColor';
+      }
+      renderSlots();
+    }
+
+    function renderSlots() {
+      const pId = document.getElementById('printerSelect').value;
+      const printer = configData.printers.find(p => p.id === pId);
+      const mode = document.getElementById('modeSelect').value;
+      const container = document.getElementById('slotsContainer');
+      container.innerHTML = '';
+
+      const maxSlots = (mode === 'SingleColor' || !printer) ? 1 : printer.toolheads;
+      for (let i = 1; i <= maxSlots; i++) {
+        let optionsHtml = '';
+        configData.materials.forEach(mat => {
+          optionsHtml += `<option value="${mat.id}">${mat.name}</option>`;
+        });
+        const defaultColor = i === 1 ? '#2b2d2f' : (i === 2 ? '#d91e2a' : (i === 3 ? '#1e3a8a' : '#eab308'));
+        container.innerHTML += `
+          <div class="slot-row">
+            <span class="slot-label">Slot ${i}</span>
+            <select id="slotMat_${i}">${optionsHtml}</select>
+            <input type="color" id="slotColor_${i}" value="${defaultColor}" />
+          </div>
+        `;
+      }
+    }
+
+    async function calculateAndPrepare() {
+      const pId = document.getElementById('printerSelect').value;
+      const presetId = document.getElementById('presetSelect').value;
+      const mode = document.getElementById('modeSelect').value;
+      const rawX = parseFloat(document.getElementById('rawX').value);
+      const rawY = parseFloat(document.getElementById('rawY').value);
+      const rawZ = parseFloat(document.getElementById('rawZ').value);
+      const model = configData.models[document.getElementById('modelSelect').value];
+
+      const matSelects = document.querySelectorAll('[id^="slotMat_"]');
+      const materials = Array.from(matSelects).map(s => s.value);
+
+      const res = await fetch('/api/prepare', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ printerId: pId, rawX, rawY, rawZ, materials })
+      });
+      const data = await res.json();
+
+      const matArg = materials.map(m => `"${m}"`).join(',');
+      const cliCmd = `.\\src\\Invoke-HeadlessSlice.ps1 -ModelPath ".\\${model.file}" -PrinterId "${pId}" -PresetId "${presetId}" -MaterialIds ${matArg} -Mode "${mode}"`;
+
+      document.getElementById('outputBox').textContent =
+        `[VALIDATED CONFIGURATION]\n` +
+        `Printer:       ${data.Printer} (${data.SwapSystem})\n` +
+        `Uniform Scale: ${data.UniformScalePct}%\n` +
+        `Final Size:    ${data.FinalSizeMm} mm\n` +
+        `Materials:     ${data.Materials}\n\n` +
+        `[POWERSHELL SLICE COMMAND]\n${cliCmd}`;
+    }
+
+    loadConfig();
+  </script>
+</body>
+</html>

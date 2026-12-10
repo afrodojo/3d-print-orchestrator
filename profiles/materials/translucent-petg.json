@@ -1,0 +1,10 @@
+{
+  "id": "translucent-petg",
+  "name": "Translucent PETG",
+  "slicer_filament": "Generic PETG",
+  "requires_abrasive_nozzle": false,
+  "nozzle_temp_c": 245,
+  "bed_temp_c": 75,
+  "default_color_hex": "#D91E2A",
+  "notes": "Great for glowing blades, horns, eyes, and breakaway support interfaces."
+}

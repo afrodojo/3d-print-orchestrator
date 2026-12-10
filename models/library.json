@@ -1,0 +1,28 @@
+{
+  "models": [
+    {
+      "id": "warrior-statue",
+      "name": "Armored Warrior with Sword",
+      "file": "models/warrior_statue.3mf",
+      "raw_dimensions_mm": { "x": 475.53, "y": 406.95, "z": 980.62 },
+      "default_preset": "statue-high-detail",
+      "color_zones": [
+        { "zone": "Armor & Boots", "default_slot": 1, "recommended_material": "flashforge-pla-cf" },
+        { "zone": "Tunic & Cape", "default_slot": 2, "recommended_material": "generic-pla" },
+        { "zone": "Gold/Silver Trim", "default_slot": 3, "recommended_material": "generic-pla" },
+        { "zone": "Blade & Accents", "default_slot": 4, "recommended_material": "translucent-petg" }
+      ]
+    },
+    {
+      "id": "cyber-samurai-diorama",
+      "name": "Cyber Samurai on City Base",
+      "file": "models/cyber_samurai.3mf",
+      "raw_dimensions_mm": { "x": 380.00, "y": 380.00, "z": 620.00 },
+      "default_preset": "statue-high-detail",
+      "color_zones": [
+        { "zone": "Armor & City Base", "default_slot": 1, "recommended_material": "flashforge-pla-cf" },
+        { "zone": "Glowing Horns, Eyes & Katana", "default_slot": 2, "recommended_material": "translucent-petg" }
+      ]
+    }
+  ]
+}

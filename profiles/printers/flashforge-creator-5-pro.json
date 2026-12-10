@@ -1,0 +1,15 @@
+{
+  "id": "flashforge-creator-5-pro",
+  "printer_name": "Flashforge Creator 5 Pro",
+  "slicer_profile": "Flashforge Creator 5 Pro 0.4 nozzle",
+  "default_process": "0.12mm Standard @FF C5",
+  "build_volume_mm": { "x": 235, "y": 235, "z": 235 },
+  "toolheads": 4,
+  "swap_system": "FlashSwap",
+  "nozzles": [
+    { "slot": 1, "diameter": 0.4, "material": "Hardened Steel", "abrasive_ready": true },
+    { "slot": 2, "diameter": 0.4, "material": "Stainless Steel", "abrasive_ready": false },
+    { "slot": 3, "diameter": 0.4, "material": "Stainless Steel", "abrasive_ready": false },
+    { "slot": 4, "diameter": 0.4, "material": "Stainless Steel", "abrasive_ready": false }
+  ]
+}

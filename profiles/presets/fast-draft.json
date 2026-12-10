@@ -1,0 +1,12 @@
+{
+  "id": "fast-draft",
+  "name": "Fast Draft (0.20mm + Tree Supports)",
+  "layer_height": 0.20,
+  "sparse_infill_density": "12%",
+  "sparse_infill_pattern": "grid",
+  "wall_loops": 2,
+  "enable_support": true,
+  "support_type": "tree(auto)",
+  "support_on_build_plate_only": true,
+  "support_threshold_angle": 35
+}

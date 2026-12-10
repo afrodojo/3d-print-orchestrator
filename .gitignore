@@ -1,0 +1,6 @@
+﻿output/*.gcode
+output/*_SLICED.3mf
+output/*_prepped.3mf
+*.zip
+.DS_Store
+Thumbs.db

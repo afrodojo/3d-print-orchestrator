@@ -1,0 +1,12 @@
+{
+  "id": "flashforge-adventurer-5m-pro",
+  "printer_name": "Flashforge Adventurer 5M Pro",
+  "slicer_profile": "Flashforge Adventurer 5M Pro 0.4 nozzle",
+  "default_process": "0.12mm Fine @Flashforge AD5M Pro",
+  "build_volume_mm": { "x": 220, "y": 220, "z": 220 },
+  "toolheads": 1,
+  "swap_system": "Single",
+  "nozzles": [
+    { "slot": 1, "diameter": 0.4, "material": "Stainless Steel", "abrasive_ready": false }
+  ]
+}

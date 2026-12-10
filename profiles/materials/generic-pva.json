@@ -1,0 +1,10 @@
+{
+  "id": "generic-pva",
+  "name": "Generic PVA (Support)",
+  "slicer_filament": "Generic PVA",
+  "requires_abrasive_nozzle": false,
+  "nozzle_temp_c": 200,
+  "bed_temp_c": 55,
+  "default_color_hex": "#E8DFC8",
+  "notes": "Water-soluble support interface material for multi-nozzle prints."
+}
