@@ -18,27 +18,29 @@
     }
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     body { margin: 0; background: var(--bg); color: var(--text); padding: 24px; }
-    .container { max-width: 1020px; margin: 0 auto; }
+    .container { max-width: 1060px; margin: 0 auto; }
     header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 16px; margin-bottom: 24px; }
     h1 { margin: 0; font-size: 1.5rem; }
     .badge { background: #0c4a6e; color: var(--accent); padding: 4px 10px; border-radius: 999px; font-size: 0.8rem; font-weight: 600; }
     .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px; }
-    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
-    .card.full { grid-column: 1 / -1; }
-    .card h2 { margin-top: 0; font-size: 1.1rem; color: var(--accent); }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin-bottom: 20px; }
+    .grid .card { margin-bottom: 0; }
+    .card h2 { margin-top: 0; font-size: 1.1rem; color: var(--accent); display: flex; justify-content: space-between; align-items: center; }
     label { display: block; font-size: 0.85rem; color: var(--muted); margin: 12px 0 6px; }
     select, input { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid var(--border); background: #0f172a; color: var(--text); font-size: 0.95rem; }
     input[type="file"] { padding: 8px; cursor: pointer; }
     .upload-grid { display: grid; grid-template-columns: 1.5fr 1.2fr 1fr auto; gap: 12px; align-items: end; }
+    .printer-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; align-items: end; }
     .slot-row { display: grid; grid-template-columns: 70px 1fr 50px; gap: 8px; align-items: center; margin-bottom: 8px; }
     .slot-label { font-size: 0.85rem; font-weight: 600; color: var(--muted); }
     input[type="color"] { padding: 2px; height: 38px; cursor: pointer; }
     button { width: 100%; margin-top: 18px; padding: 12px; border: none; border-radius: 8px; background: var(--accent); color: #0f172a; font-weight: 700; font-size: 1rem; cursor: pointer; }
     button:hover { background: var(--accent-hover); color: #fff; }
-    button.btn-upload { margin-top: 0; background: var(--secondary); color: var(--text); border: 1px solid var(--border); padding: 10px 18px; white-space: nowrap; }
-    button.btn-upload:hover { background: var(--accent); color: #0f172a; }
-    .output-box { margin-top: 20px; background: #020617; border: 1px solid var(--border); border-radius: 8px; padding: 16px; font-family: Consolas, monospace; font-size: 0.9rem; white-space: pre-wrap; color: var(--success); }
+    button.btn-sm { margin-top: 0; width: auto; background: var(--secondary); color: var(--text); border: 1px solid var(--border); padding: 8px 14px; font-size: 0.85rem; }
+    button.btn-sm:hover { background: var(--accent); color: #0f172a; }
+    .output-box { background: #020617; border: 1px solid var(--border); border-radius: 8px; padding: 16px; font-family: Consolas, monospace; font-size: 0.9rem; white-space: pre-wrap; color: var(--success); }
     .dims-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+    .hidden { display: none; }
   </style>
 </head>
 <body>
@@ -46,12 +48,95 @@
     <header>
       <div>
         <h1>3D Print Orchestrator</h1>
-        <small style="color: var(--muted)">Flashforge Creator 5 Pro (FlashSwap) & Adventurer 5M Pro</small>
+        <small style="color: var(--muted)">Multi-Vendor Fleet Manager • Auto-Fit Scaling • Single / Multi-Color / Multi-Material</small>
       </div>
-      <span class="badge">PowerShell + Orca CLI</span>
+      <div style="display:flex; gap:10px; align-items:center;">
+        <button class="btn-sm" onclick="togglePrinterModal()">+ Add Vendor Machine</button>
+        <span class="badge">PowerShell + CLI</span>
+      </div>
     </header>
 
-    <div class="card full" style="margin-bottom: 20px;">
+    <!-- Add Vendor Machine Drawer -->
+    <div class="card hidden" id="addPrinterCard">
+      <h2>
+        <span>+ Register New 3D Printer (Any Vendor)</span>
+        <button class="btn-sm" onclick="togglePrinterModal()">Close</button>
+      </h2>
+      <div class="printer-grid">
+        <div>
+          <label style="margin-top:0">Vendor / Brand</label>
+          <input type="text" id="pVendor" list="vendorSuggestions" placeholder="e.g., Bambu Lab, Prusa, Creality" />
+          <datalist id="vendorSuggestions">
+            <option value="Flashforge">
+            <option value="Bambu Lab">
+            <option value="Prusa">
+            <option value="Creality">
+            <option value="Elegoo">
+            <option value="QIDI">
+            <option value="Anycubic">
+            <option value="Voron">
+          </datalist>
+        </div>
+        <div>
+          <label style="margin-top:0">Model Name</label>
+          <input type="text" id="pModel" placeholder="e.g., X1 Carbon, XL 5-Tool, K2 Plus" />
+        </div>
+        <div>
+          <label style="margin-top:0">Multi-Color / Swap System</label>
+          <select id="pSwapSystem">
+            <option value="Single">Single Nozzle</option>
+            <option value="AMS / MMU">AMS / MMU / CFS (Filament Changer)</option>
+            <option value="Toolchanger / FlashSwap">Toolchanger / FlashSwap (Multi-Head)</option>
+            <option value="IDEX">IDEX (Dual Extruder)</option>
+          </select>
+        </div>
+        <div>
+          <label style="margin-top:0">Color Channels / Toolheads</label>
+          <input type="number" id="pToolheads" min="1" max="16" value="4" />
+        </div>
+
+        <div>
+          <label>Build Volume X (mm)</label>
+          <input type="number" id="pBedX" value="256" />
+        </div>
+        <div>
+          <label>Build Volume Y (mm)</label>
+          <input type="number" id="pBedY" value="256" />
+        </div>
+        <div>
+          <label>Build Volume Z (mm)</label>
+          <input type="number" id="pBedZ" value="256" />
+        </div>
+        <div>
+          <label>Slot 1 Nozzle Material</label>
+          <select id="pNozzleMat">
+            <option value="Hardened Steel">Hardened Steel (CF/GF Ready)</option>
+            <option value="Stainless Steel">Stainless Steel</option>
+            <option value="Brass">Brass</option>
+            <option value="Ruby / Tungsten">Ruby / Tungsten</option>
+          </select>
+        </div>
+      </div>
+      <div style="display:grid; grid-template-columns: 1fr 1fr auto; gap:12px; align-items:end; margin-top:12px;">
+        <div>
+          <label style="margin-top:0">Nozzle Diameter (mm)</label>
+          <input type="number" id="pNozzleDia" step="0.1" value="0.4" />
+        </div>
+        <div>
+          <label style="margin-top:0">Target Slicer Engine</label>
+          <select id="pSlicerEngine">
+            <option value="OrcaSlicer">OrcaSlicer</option>
+            <option value="Orca-Flashforge">Orca-Flashforge</option>
+            <option value="Bambu Studio">Bambu Studio</option>
+            <option value="PrusaSlicer">PrusaSlicer</option>
+          </select>
+        </div>
+        <button class="btn-sm" style="padding:10px 22px; background:var(--accent); color:#0f172a; font-weight:700;" onclick="saveNewPrinter()">Save Machine Profile</button>
+      </div>
+    </div>
+
+    <!-- Import & Auto-Scan Model Card -->
+    <div class="card">
       <h2>+ Import & Auto-Scan New Model (.STL / .3MF)</h2>
       <div class="upload-grid">
         <div>
@@ -66,10 +151,11 @@
           <label style="margin-top:0">Default Preset</label>
           <select id="uploadPresetSelect"></select>
         </div>
-        <button class="btn-upload" id="uploadBtn" onclick="uploadAndScanModel()">Upload & Scan</button>
+        <button class="btn-sm" style="padding:10px 18px;" id="uploadBtn" onclick="uploadAndScanModel()">Upload & Scan</button>
       </div>
     </div>
 
+    <!-- Main Configuration Grid -->
     <div class="grid">
       <div class="card">
         <h2>1. Model & Printer Selection</h2>
@@ -83,7 +169,7 @@
           <input type="number" id="rawZ" step="0.01" placeholder="Z (mm)" />
         </div>
 
-        <label>Target Printer</label>
+        <label>Target Printer (Grouped by Vendor)</label>
         <select id="printerSelect" onchange="onPrinterChange()"></select>
 
         <label>Quality & Support Preset</label>
@@ -95,45 +181,72 @@
         <label>Print Mode</label>
         <select id="modeSelect" onchange="renderSlots()">
           <option value="SingleColor">Single Color (Slot 1 Only)</option>
-          <option value="MultiColor">Multi-Color (FlashSwap Slots 1–4)</option>
+          <option value="MultiColor">Multi-Color (Slots 1–N)</option>
           <option value="MultiMaterialSupport">Multi-Material (Model + Breakaway Support)</option>
         </select>
 
-        <label>Toolhead / Nozzle Assignments</label>
+        <label>Toolhead / Channel Assignments</label>
         <div id="slotsContainer"></div>
 
         <button onclick="calculateAndPrepare()">Calculate Fit & Generate Slice Command</button>
       </div>
     </div>
 
-    <div class="output-box" id="outputBox">Ready. Upload a new STL/3MF above or select an existing model from your library.</div>
+    <div class="output-box" id="outputBox">Ready. Add any vendor's printer above, upload an STL/3MF, or select from your library.</div>
   </div>
 
   <script>
     let configData = { printers: [], materials: [], presets: [], models: [] };
 
-    async function loadConfig(selectFileName = null) {
+    function togglePrinterModal() {
+      document.getElementById('addPrinterCard').classList.toggle('hidden');
+    }
+
+    async function loadConfig(selectFileName = null, selectPrinterId = null) {
       const res = await fetch('/api/config');
       configData = await res.json();
 
+      // Populate Models
       const modelSel = document.getElementById('modelSelect');
       modelSel.innerHTML = '';
-      let selectedIndex = 0;
+      let selectedModelIdx = 0;
       configData.models.forEach((m, idx) => {
         modelSel.innerHTML += <option value=""></option>;
         if (selectFileName && m.file.endsWith(selectFileName)) {
-          selectedIndex = idx;
+          selectedModelIdx = idx;
         }
       });
-      modelSel.value = selectedIndex;
+      modelSel.value = selectedModelIdx;
 
+      // Populate Printers grouped by Vendor
       const printerSel = document.getElementById('printerSelect');
-      if (printerSel.options.length === 0) {
-        configData.printers.forEach(p => {
-          printerSel.innerHTML += <option value=""> (xxmm)</option>;
+      const prevPrinter = selectPrinterId || printerSel.value;
+      printerSel.innerHTML = '';
+
+      const grouped = {};
+      configData.printers.forEach(p => {
+        const v = p.vendor || 'Other';
+        if (!grouped[v]) grouped[v] = [];
+        grouped[v].push(p);
+      });
+
+      Object.keys(grouped).sort().forEach(vendor => {
+        const optGroup = document.createElement('optgroup');
+        optGroup.label = vendor;
+        grouped[vendor].forEach(p => {
+          const opt = document.createElement('option');
+          opt.value = p.id;
+          opt.textContent = ${p.printer_name} (xxmm • );
+          optGroup.appendChild(opt);
         });
+        printerSel.appendChild(optGroup);
+      });
+
+      if (prevPrinter && configData.printers.some(p => p.id === prevPrinter)) {
+        printerSel.value = prevPrinter;
       }
 
+      // Populate Presets
       const presetSel = document.getElementById('presetSelect');
       const uploadPresetSel = document.getElementById('uploadPresetSelect');
       if (presetSel.options.length === 0) {
@@ -146,6 +259,47 @@
 
       onModelChange();
       onPrinterChange();
+    }
+
+    async function saveNewPrinter() {
+      const outBox = document.getElementById('outputBox');
+      const payload = {
+        vendor: document.getElementById('pVendor').value.trim() || 'Custom',
+        modelName: document.getElementById('pModel').value.trim(),
+        bedX: parseFloat(document.getElementById('pBedX').value),
+        bedY: parseFloat(document.getElementById('pBedY').value),
+        bedZ: parseFloat(document.getElementById('pBedZ').value),
+        toolheads: parseInt(document.getElementById('pToolheads').value, 10),
+        swapSystem: document.getElementById('pSwapSystem').value,
+        nozzleDiameter: parseFloat(document.getElementById('pNozzleDia').value),
+        slot1NozzleMaterial: document.getElementById('pNozzleMat').value,
+        slicerEngine: document.getElementById('pSlicerEngine').value
+      };
+
+      if (!payload.modelName) {
+        outBox.textContent = '[ERROR] Please enter a Model Name for the printer.';
+        return;
+      }
+
+      const res = await fetch('/api/printer', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!res.ok || data.error) {
+        outBox.textContent = [ERROR] ;
+        return;
+      }
+
+      togglePrinterModal();
+      await loadConfig(null, data.id);
+      outBox.textContent =
+        [PRINTER ADDED]\n +
+        Vendor:       \n +
+        Machine:      \n +
+        Build Volume:  x  x  mm\n +
+        System:        ( channel(s));
     }
 
     function onFilePicked() {
@@ -186,18 +340,11 @@
         const res = await fetch('/api/upload', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            fileName: file.name,
-            displayName,
-            defaultPreset,
-            base64Data
-          })
+          body: JSON.stringify({ fileName: file.name, displayName, defaultPreset, base64Data })
         });
 
         const data = await res.json();
-        if (!res.ok || data.error) {
-          throw new Error(data.error || 'Failed to scan model.');
-        }
+        if (!res.ok || data.error) throw new Error(data.error || 'Failed to scan model.');
 
         await loadConfig(file.name);
         outBox.textContent =
@@ -239,12 +386,14 @@
       container.innerHTML = '';
 
       const maxSlots = (mode === 'SingleColor' || !printer) ? 1 : printer.toolheads;
+      const palette = ['#2b2d2f', '#d91e2a', '#1e3a8a', '#eab308', '#10b981', '#8b5cf6', '#f97316', '#ec4899'];
+
       for (let i = 1; i <= maxSlots; i++) {
         let optionsHtml = '';
         configData.materials.forEach(mat => {
           optionsHtml += <option value=""></option>;
         });
-        const defaultColor = i === 1 ? '#2b2d2f' : (i === 2 ? '#d91e2a' : (i === 3 ? '#1e3a8a' : '#eab308'));
+        const defaultColor = palette[(i - 1) % palette.length];
         container.innerHTML += 
           <div class="slot-row">
             <span class="slot-label">Slot </span>
@@ -275,7 +424,7 @@
       const data = await res.json();
 
       const matArg = materials.map(m => "").join(',');
-      const cliCmd = .\\src\\Invoke-HeadlessSlice.ps1 -ModelPath ".\\" -PrinterId "38328" -PresetId "" -MaterialIds  -Mode "";
+      const cliCmd = .\\src\\Invoke-HeadlessSlice.ps1 -ModelPath ".\\" -PrinterId "33628" -PresetId "" -MaterialIds  -Mode "";
 
       document.getElementById('outputBox').textContent =
         [VALIDATED CONFIGURATION]\n +
