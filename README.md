@@ -16,7 +16,7 @@ A modular PowerShell + local Web GUI toolkit for managing 3D models, validating 
 │   ├── Invoke-ModelPrep.ps1       # Validates nozzles & computes exact fit scale %
 │   ├── Set-MultiMaterialMap.ps1   # Edits .3mf XML/JSON for Single/Multi-Color/Support
 │   ├── Invoke-HeadlessSlice.ps1   # Runs Orca-Flashforge CLI to slice & export .3mf
-│   └── Start-Dashboard.ps1        # Zero-dependency local Web GUI (http://localhost:8080)
+│   └── Start-Dashboard.ps1        # Zero-dependency local Web GUI (http://localhost:9090)
 └── web/
     └── index.html      # Browser dashboard UI
 ```
@@ -28,7 +28,7 @@ Open PowerShell in the repository root and run:
 ```powershell
 .\src\Start-Dashboard.ps1
 ```
-This opens `http://localhost:8080` in your browser with zero external dependencies (uses native .NET `HttpListener`).
+This opens `http://localhost:9090` in your browser with zero external dependencies (uses native .NET `HttpListener`).
 
 ### 2. Scale & Validate a Model via CLI
 Calculate the exact uniform scale percentage for your **Flashforge Creator 5 Pro** (235 mm) or **Adventurer 5M Pro** (220 mm):
